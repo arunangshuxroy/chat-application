@@ -13,7 +13,20 @@ const messageModel = new mongoose.Schema({
     },
     message:{
         type:String,
-        required:true
+        default:""
+    },
+    // File/document attachment (base64, max ~10KB)
+    file:{
+        data:{ type:String, default:null },       // base64 string
+        fileName:{ type:String, default:null },
+        fileType:{ type:String, default:null },    // MIME type
+        fileSize:{ type:Number, default:null }     // bytes
+    },
+    // Read receipt
+    status:{
+        type:String,
+        enum:["sent","delivered","seen"],
+        default:"sent"
     }
 },{timestamps:true});
 export const Message = mongoose.model("Message", messageModel);

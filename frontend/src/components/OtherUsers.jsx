@@ -1,14 +1,15 @@
 import React from 'react'
 import OtherUser from './OtherUser';
 import useGetOtherUsers from '../hooks/useGetOtherUsers';
+import useGetUnreadCounts from '../hooks/useGetUnreadCounts';
 import {useSelector} from "react-redux";
 
 
 const OtherUsers = () => {
-    // my custom hook
     useGetOtherUsers();
+    useGetUnreadCounts();
     const {otherUsers} = useSelector(store=>store.user);
-    if (!otherUsers) return; // early return in react
+    if (!otherUsers) return;
      
     return (
         <div className='overflow-auto flex-1'>

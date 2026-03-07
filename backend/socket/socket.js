@@ -5,14 +5,20 @@ import express from "express";
 const app = express();
 
 const server = http.createServer(app);
+
+// Dynamic CORS for socket.io — use CLIENT_URL in production
+const allowedOrigins = process.env.CLIENT_URL
+    ? [process.env.CLIENT_URL]
+    : ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002', 'http://localhost:4000'];
+
 const io = new Server(server, {
     cors: {
-        origin: ['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002', 'http://localhost:4000'],
+        origin: allowedOrigins,
         methods: ['GET', 'POST'],
         credentials: true,
-        allowedHeaders: ['Content-Type', 'Authorization'],
-        transports: ['websocket', 'polling']
+        allowedHeaders: ['Content-Type', 'Authorization']
     },
+    transports: ['websocket', 'polling'],
     allowEIO3: true
 });
 
@@ -23,30 +29,44 @@ export const getReceiverSocketId = (receiverId) => {
 }
 
 io.on('connection', (socket) => {
-    console.log('New client connected');
-    
+    console.log('New client connected:', socket.id);
+
     const userId = socket.handshake.query.userId;
-    if (userId) {
+    if (userId && userId !== 'undefined') {
         userSocketMap[userId] = socket.id;
-        console.log(`User ${userId} connected with socket ${socket.id}`);
+        console.log(`User ${userId} mapped to socket ${socket.id}`);
     }
 
     // Emit online users to all clients
     io.emit('getOnlineUsers', Object.keys(userSocketMap));
 
-    // Handle new messages
-    socket.on('newMessage', (data) => {
-        console.log('New message received:', data);
-        const receiverSocketId = userSocketMap[data.receiverId];
+    // Handle typing indicator
+    socket.on('typing', ({ receiverId }) => {
+        const receiverSocketId = userSocketMap[receiverId];
         if (receiverSocketId) {
-            io.to(receiverSocketId).emit('newMessage', data.message);
+            io.to(receiverSocketId).emit('typing', { senderId: userId });
+        }
+    });
+
+    socket.on('stopTyping', ({ receiverId }) => {
+        const receiverSocketId = userSocketMap[receiverId];
+        if (receiverSocketId) {
+            io.to(receiverSocketId).emit('stopTyping', { senderId: userId });
+        }
+    });
+
+    // Handle message seen acknowledgment
+    socket.on('messageSeen', ({ senderId: targetSenderId }) => {
+        const senderSocketId = userSocketMap[targetSenderId];
+        if (senderSocketId) {
+            io.to(senderSocketId).emit('messagesSeen', { byUserId: userId });
         }
     });
 
     // Handle disconnection
     socket.on('disconnect', () => {
-        console.log(`User ${userId} disconnected`);
-        if (userId) {
+        console.log(`Socket ${socket.id} disconnected`);
+        if (userId && userSocketMap[userId]) {
             delete userSocketMap[userId];
             io.emit('getOnlineUsers', Object.keys(userSocketMap));
         }

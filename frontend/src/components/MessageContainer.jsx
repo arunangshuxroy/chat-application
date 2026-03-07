@@ -4,7 +4,7 @@ import Messages from './Messages';
 import { useSelector } from "react-redux";
 
 const MessageContainer = () => {
-    const { selectedUser, authUser, onlineUsers } = useSelector(store => store.user);
+    const { selectedUser, authUser, onlineUsers, isTyping } = useSelector(store => store.user);
 
     const isOnline = onlineUsers?.includes(selectedUser?._id);
    
@@ -23,6 +23,16 @@ const MessageContainer = () => {
                                 <div className='flex justify-between gap-2'>
                                     <p>{selectedUser?.fullName}</p>
                                 </div>
+                                {isTyping && (
+                                    <div className='flex items-center gap-1 mt-0.5'>
+                                        <span className='text-xs text-green-400 italic'>typing</span>
+                                        <span className='flex gap-0.5 items-center'>
+                                            <span className='w-1 h-1 bg-green-400 rounded-full animate-bounce' style={{ animationDelay: '0ms' }}></span>
+                                            <span className='w-1 h-1 bg-green-400 rounded-full animate-bounce' style={{ animationDelay: '150ms' }}></span>
+                                            <span className='w-1 h-1 bg-green-400 rounded-full animate-bounce' style={{ animationDelay: '300ms' }}></span>
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                         <Messages />

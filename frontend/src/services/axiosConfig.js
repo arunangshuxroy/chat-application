@@ -1,12 +1,17 @@
 import axios from 'axios';
-import { API_CONFIG } from '../config/config';
+
+// In production (backend serves frontend), use same-origin (empty string).
+// In development, point to the backend dev server.
+const API_BASE = process.env.REACT_APP_API_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:8080');
 
 const axiosInstance = axios.create({
-    baseURL: API_CONFIG.BASE_URL,
-    headers: {
-        'Content-Type': 'application/json'
-    },
-    withCredentials: true
+	baseURL: API_BASE,
+	withCredentials: true,
+	headers: {
+		'Content-Type': 'application/json',
+		Accept: 'application/json'
+	},
+	timeout: 15000
 });
 
 export default axiosInstance;

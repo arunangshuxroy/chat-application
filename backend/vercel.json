@@ -1,15 +1,20 @@
 {
-    "version":2,
-    "builds":[
+    "_comment": "⚠️ Vercel does NOT support WebSockets (Socket.io). Use Render, Railway, or Docker instead. See DEPLOY.md.",
+    "version": 2,
+    "builds": [
         {
-            "src":"*.js",
-            "use":"@vercel/node"
+            "src": "index.js",
+            "use": "@vercel/node"
         }
     ],
-    "routes":[
+    "routes": [
         {
-            "src":"/(.*)",
-            "dest":"index.js"           
+            "src": "/api/(.*)",
+            "dest": "index.js"
+        },
+        {
+            "src": "/health",
+            "dest": "index.js"
         }
     ]
 }

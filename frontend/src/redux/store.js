@@ -17,6 +17,8 @@ import {
     key: 'root',
     version: 1,
     storage,
+    // Do NOT persist socket or message state — they are runtime-only
+    blacklist: ['socket', 'message']
   }
 
   const rootReducer = combineReducers({
