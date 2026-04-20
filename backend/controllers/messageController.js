@@ -2,13 +2,13 @@ import { Conversation } from "../models/conversationModel.js";
 import { Message } from "../models/messageModel.js";
 import { getReceiverSocketId, io } from "../socket/socket.js";
 
-const MAX_FILE_SIZE = 10 * 1024; // 10 KB
+const MAX_FILE_SIZE = 500 * 1024; // 500 KB
 
 export const sendMessage = async (req, res) => {
     try {
         const senderId = req.id;
         const receiverId = req.params.id;
-        const { message, file } = req.body;
+        const { message, file, isGhost, scheduledAt } = req.body;
 
         if ((!message && !file) || !senderId || !receiverId) {
             return res.status(400).json({ error: 'Missing required fields' });
@@ -32,8 +32,14 @@ export const sendMessage = async (req, res) => {
             });
         }
 
-        const msgData = { senderId, receiverId, status: 'sent' };
+        let status = 'sent';
+        if (scheduledAt) {
+            status = 'scheduled';
+        }
+        const msgData = { senderId, receiverId, status };
+        if (scheduledAt) msgData.scheduledAt = scheduledAt;
         if (message) msgData.message = message;
+        if (isGhost) msgData.isGhost = true;
         if (file?.data) {
             msgData.file = {
                 data: file.data,
@@ -51,10 +57,18 @@ export const sendMessage = async (req, res) => {
 
         await Promise.all([gotConversation.save(), newMessage.save()]);
 
-        // SOCKET IO — real-time delivery
-        const receiverSocketId = getReceiverSocketId(receiverId);
-        if (receiverSocketId) {
-            io.to(receiverSocketId).emit("newMessage", newMessage);
+        if (status !== 'scheduled') {
+            // SOCKET IO — real-time delivery to RECEIVER
+            const receiverSocketId = getReceiverSocketId(receiverId);
+            if (receiverSocketId) {
+                io.to(receiverSocketId).emit("newMessage", newMessage);
+            }
+
+            // Also emit to SENDER so other tabs/devices get the message
+            const senderSocketId = getReceiverSocketId(senderId);
+            if (senderSocketId) {
+                io.to(senderSocketId).emit("newMessageSent", newMessage);
+            }
         }
 
         return res.status(201).json({ success: true, newMessage });
@@ -118,5 +132,83 @@ export const getUnreadCounts = async (req, res) => {
     } catch (error) {
         console.error('Error in getUnreadCounts:', error);
         return res.status(500).json({ error: 'Server error' });
+    }
+};
+
+export const editMessage = async (req, res) => {
+    try {
+        const messageId = req.params.id;
+        const senderId = req.id;
+        const { message } = req.body;
+
+        const msg = await Message.findById(messageId);
+        if (!msg) return res.status(404).json({ error: 'Message not found' });
+        if (msg.senderId.toString() !== senderId) return res.status(403).json({ error: 'Unauthorized to edit this message' });
+
+        msg.message = message;
+        msg.isEdited = true;
+        await msg.save();
+
+        const receiverSocketId = getReceiverSocketId(msg.receiverId.toString());
+        if (receiverSocketId) {
+            io.to(receiverSocketId).emit("messageEdited", msg);
+        }
+        const senderSocketId = getReceiverSocketId(senderId);
+        if (senderSocketId) {
+            io.to(senderSocketId).emit("messageEdited", msg);
+        }
+
+        return res.status(200).json({ success: true, message: msg });
+    } catch (error) {
+        console.error('Error in editMessage:', error);
+        return res.status(500).json({ error: 'Server error' });
+    }
+};
+
+export const deleteMessage = async (req, res) => {
+    try {
+        const messageId = req.params.id;
+        const senderId = req.id;
+
+        const msg = await Message.findById(messageId);
+        if (!msg) return res.status(404).json({ error: 'Message not found' });
+        if (msg.senderId.toString() !== senderId) return res.status(403).json({ error: 'Unauthorized to delete this message' });
+
+        msg.isDeleted = true;
+        msg.message = '';
+        msg.file = { data: null, fileName: null, fileType: null, fileSize: null };
+        await msg.save();
+
+        const receiverSocketId = getReceiverSocketId(msg.receiverId.toString());
+        if (receiverSocketId) {
+            io.to(receiverSocketId).emit("messageDeleted", msg);
+        }
+        const senderSocketId = getReceiverSocketId(senderId);
+        if (senderSocketId) {
+            io.to(senderSocketId).emit("messageDeleted", msg);
+        }
+
+        return res.status(200).json({ success: true, message: msg });
+    } catch (error) {
+        console.error('Error in deleteMessage:', error);
+        return res.status(500).json({ error: 'Server error' });
+    }
+};
+
+export const translateMessage = async (req, res) => {
+    try {
+        const { text, targetLang } = req.body;
+        if (!text || !targetLang) return res.status(400).json({ error: 'Missing text or targetLang' });
+
+        const axios = (await import('axios')).default;
+        const response = await axios.get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=autodetect|${targetLang}`);
+        
+        if (response.data && response.data.responseData) {
+            return res.status(200).json({ translatedText: response.data.responseData.translatedText });
+        }
+        return res.status(500).json({ error: 'Translation failed' });
+    } catch (error) {
+        console.error('Error in translateMessage:', error);
+        return res.status(500).json({ error: 'Server error during translation' });
     }
 };

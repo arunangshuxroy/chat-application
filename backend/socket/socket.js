@@ -40,11 +40,11 @@ io.on('connection', (socket) => {
     // Emit online users to all clients
     io.emit('getOnlineUsers', Object.keys(userSocketMap));
 
-    // Handle typing indicator
-    socket.on('typing', ({ receiverId }) => {
+    // Handle typing indicator (with speed)
+    socket.on('typing', ({ receiverId, speed }) => {
         const receiverSocketId = userSocketMap[receiverId];
         if (receiverSocketId) {
-            io.to(receiverSocketId).emit('typing', { senderId: userId });
+            io.to(receiverSocketId).emit('typing', { senderId: userId, speed: speed || 'normal' });
         }
     });
 

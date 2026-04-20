@@ -27,8 +27,22 @@ const messageSlice = createSlice({
             const updated = { ...state.unreadCounts };
             delete updated[userId];
             state.unreadCounts = updated;
+        },
+        incrementUnread:(state,action)=>{
+            // action.payload = senderId — increment unread count for this sender
+            const senderId = action.payload;
+            const current = state.unreadCounts[senderId] || 0;
+            state.unreadCounts = { ...state.unreadCounts, [senderId]: current + 1 };
+        },
+        updateMessageInStore:(state,action)=>{
+            // action.payload = message object
+            const updatedMsg = action.payload;
+            const index = state.messages.findIndex(m => m._id === updatedMsg._id);
+            if (index !== -1) {
+                state.messages[index] = updatedMsg;
+            }
         }
     }
 });
-export const { setMessages, updateMessageStatus, setUnreadCounts, clearUnreadForUser } = messageSlice.actions;
+export const { setMessages, updateMessageStatus, setUnreadCounts, clearUnreadForUser, incrementUnread, updateMessageInStore } = messageSlice.actions;
 export default messageSlice.reducer;

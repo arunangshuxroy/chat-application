@@ -12,12 +12,12 @@ const useGetUnreadCounts = () => {
             if (!authUser?._id) return;
             try {
                 const res = await axiosInstance.get('/api/v1/message/unread');
-                // API returns [ { _id: senderId, count: N }, ... ]
-                const counts = {};
-                (res.data || []).forEach(item => {
-                    counts[item._id] = item.count;
-                });
-                dispatch(setUnreadCounts(counts));
+                // API returns { senderId: count, ... } as a flat object
+                if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
+                    dispatch(setUnreadCounts(res.data));
+                } else {
+                    dispatch(setUnreadCounts({}));
+                }
             } catch (error) {
                 console.log('Error fetching unread counts:', error);
             }

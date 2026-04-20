@@ -6,73 +6,68 @@ import { setAuthUser } from '../redux/userSlice';
 import axiosInstance from '../services/axiosConfig';
 
 const Login = () => {
-  const [user, setUser] = useState({
-    username: "",
-    password: "",
-  });
+  const [user, setUser] = useState({ username: "", password: "" });
+  const [loading, setLoading] = useState(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
+    if (!user.username || !user.password) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    setLoading(true);
     try {
-      if (!user.username || !user.password) {
-        toast.error('Please fill in all fields');
-        return;
-      }
-
       const response = await axiosInstance.post('/api/v1/user/login', user);
-
       if (response?.data?.success) {
-        setUser({
-          username: "",
-          password: ""
-        });
+        setUser({ username: "", password: "" });
         dispatch(setAuthUser(response.data));
-        toast.success('Login successful!');
+        toast.success('Welcome back!');
         navigate("/");
       } else {
         throw new Error(response?.data?.message || 'Login failed');
       }
     } catch (error) {
-      console.error('Login error:', error);
       const errorMessage = error.response?.data?.message || 'Login failed. Please try again.';
       toast.error(errorMessage);
+    } finally {
+      setLoading(false);
     }
   }
-  return (
-    <div className="min-w-96 mx-auto">
-      <div className='w-full p-6 rounded-lg shadow-md bg-gray-400 bg-clip-padding backdrop-filter backdrop-blur-md bg-opacity-10 border border-gray-100'>
-        <h1 className='text-3xl font-bold text-center'>Login</h1>
-        <form onSubmit={onSubmitHandler} action="">
 
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Username</span>
-            </label>
-            <input
-              value={user.username}
-              onChange={(e) => setUser({ ...user, username: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="text"
-              placeholder='Username' />
-          </div>
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Password</span>
-            </label>
-            <input
-              value={user.password}
-              onChange={(e) => setUser({ ...user, password: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="password"
-              placeholder='Password' />
-          </div>
-          <p className='text-center my-2'>Don't have an account? <Link to="/signup"> signup </Link></p>
-          <div>
-            <button type="submit" className='btn btn-block btn-sm mt-2 border border-slate-700'>Login</button>
-          </div>
+  return (
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-title">🕷️ Spider-Verse HQ</div>
+        <div className="auth-subtitle">With great power comes great chats, Web-Slinger</div>
+        <form onSubmit={onSubmitHandler}>
+          <label className="auth-label">Username</label>
+          <input
+            value={user.username}
+            onChange={(e) => setUser({ ...user, username: e.target.value })}
+            className="auth-input"
+            type="text"
+            placeholder="Enter your username"
+            autoComplete="username"
+          />
+          <label className="auth-label">Password</label>
+          <input
+            value={user.password}
+            onChange={(e) => setUser({ ...user, password: e.target.value })}
+            className="auth-input"
+            type="password"
+            placeholder="Enter your password"
+            autoComplete="current-password"
+          />
+          <button type="submit" className="auth-btn" disabled={loading}>
+            {loading ? '🕸️ Spinning web...' : '🕷️ WEB IN'}
+          </button>
         </form>
+        <p className="auth-footer">
+          New to the Spider-Verse?{' '}
+          <Link to="/signup" className="auth-link">Join the Web</Link>
+        </p>
       </div>
     </div>
   )

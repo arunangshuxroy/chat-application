@@ -7,6 +7,9 @@ const useGetMessages = () => {
     const { selectedUser } = useSelector(store => store.user);
     const dispatch = useDispatch();
     useEffect(() => {
+        // Clear messages immediately when switching users to prevent stale messages showing
+        dispatch(setMessages([]));
+        
         const fetchMessages = async () => {
             if (!selectedUser?._id) return;
             try {

@@ -25,8 +25,25 @@ const messageModel = new mongoose.Schema({
     // Read receipt
     status:{
         type:String,
-        enum:["sent","delivered","seen"],
+        enum:["sent","delivered","seen","scheduled"],
         default:"sent"
+    },
+    // Ghost mode — message self-destructs after being viewed
+    isGhost:{
+        type:Boolean,
+        default:false
+    },
+    isEdited:{
+        type:Boolean,
+        default:false
+    },
+    isDeleted:{
+        type:Boolean,
+        default:false
+    },
+    scheduledAt:{
+        type:Date,
+        default:null
     }
 },{timestamps:true});
 export const Message = mongoose.model("Message", messageModel);

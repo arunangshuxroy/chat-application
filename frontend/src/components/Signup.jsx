@@ -3,136 +3,96 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from "react-hot-toast";
 import axiosInstance from '../services/axiosConfig';
 
-
 const Signup = () => {
   const [user, setUser] = useState({
-    fullName: "",
-    username: "",
-    password: "",
-    confirmPassword: "",
-    gender: "",
+    fullName: "", username: "", password: "", confirmPassword: "", gender: "",
   });
+  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const handleCheckbox = (gender) => {
-    setUser({ ...user, gender });
-  }
+
   const onSubmitHandler = async (e) => {
     e.preventDefault();
+    if (!user.fullName || !user.username || !user.password || !user.confirmPassword || !user.gender) {
+      toast.error('Please fill in all fields');
+      return;
+    }
+    if (user.password !== user.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
+    setLoading(true);
     try {
-      // Validate all fields are filled
-      if (!user.fullName || !user.username || !user.password || !user.confirmPassword || !user.gender) {
-        toast.error('Please fill in all fields');
-        return;
-      }
-
-      // Validate password match
-      if (user.password !== user.confirmPassword) {
-        toast.error('Passwords do not match');
-        return;
-      }
-
-      console.log('Sending registration request:', {
-        url: '/api/v1/user/register',
-        data: { ...user, password: '***' }
-      });
-
       const response = await axiosInstance.post('/api/v1/user/register', user);
-
       if (response?.data?.success) {
-        toast.success(response.data.message || 'Registration successful!');
+        toast.success(response.data.message || 'Account created!');
         navigate("/login");
       } else {
         throw new Error(response?.data?.message || 'Registration failed');
       }
     } catch (error) {
-      console.error('Registration error:', {
-        message: error.message,
-        response: error.response?.data,
-        status: error.response?.status
-      });
       const errorMessage = error.response?.data?.message || 'Registration failed. Please try again.';
       toast.error(errorMessage);
+    } finally {
+      setLoading(false);
     }
-    setUser({
-      fullName: "",
-      username: "",
-      password: "",
-      confirmPassword: "",
-      gender: "",
-    })
+    setUser({ fullName: "", username: "", password: "", confirmPassword: "", gender: "" });
   }
+
   return (
-    <div className="min-w-96 mx-auto">
-      <div className='w-full p-6 rounded-lg shadow-md bg-gray-400 bg-clip-padding backdrop-filter backdrop-blur-md bg-opacity-10 border border-gray-100'>
-        <h1 className='text-3xl font-bold text-center'>Signup</h1>
-        <form onSubmit={onSubmitHandler} action="">
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Full Name</span>
-            </label>
-            <input
-              value={user.fullName}
-              onChange={(e) => setUser({ ...user, fullName: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="text"
-              placeholder='Full Name' />
+    <div className="auth-container">
+      <div className="auth-card">
+        <div className="auth-title">🕸️ New Web-Slinger</div>
+        <div className="auth-subtitle">Join the Spider-Verse Network</div>
+        <form onSubmit={onSubmitHandler}>
+          <label className="auth-label">Hero Name</label>
+          <input
+            value={user.fullName}
+            onChange={(e) => setUser({ ...user, fullName: e.target.value })}
+            className="auth-input" type="text" placeholder="Your spider alias"
+          />
+          <label className="auth-label">Web Handle</label>
+          <input
+            value={user.username}
+            onChange={(e) => setUser({ ...user, username: e.target.value })}
+            className="auth-input" type="text" placeholder="Choose your web handle"
+          />
+          <label className="auth-label">Secret Code</label>
+          <input
+            value={user.password}
+            onChange={(e) => setUser({ ...user, password: e.target.value })}
+            className="auth-input" type="password" placeholder="Create your secret code"
+          />
+          <label className="auth-label">Confirm Secret Code</label>
+          <input
+            value={user.confirmPassword}
+            onChange={(e) => setUser({ ...user, confirmPassword: e.target.value })}
+            className="auth-input" type="password" placeholder="Confirm your secret code"
+          />
+          <label className="auth-label">Gender</label>
+          <div className="auth-gender-row">
+            <button
+              type="button"
+              className={`auth-gender-btn ${user.gender === 'male' ? 'selected' : ''}`}
+              onClick={() => setUser({ ...user, gender: 'male' })}
+            >
+              👨 Male
+            </button>
+            <button
+              type="button"
+              className={`auth-gender-btn ${user.gender === 'female' ? 'selected' : ''}`}
+              onClick={() => setUser({ ...user, gender: 'female' })}
+            >
+              👩 Female
+            </button>
           </div>
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Username</span>
-            </label>
-            <input
-              value={user.username}
-              onChange={(e) => setUser({ ...user, username: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="text"
-              placeholder='Username' />
-          </div>
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Password</span>
-            </label>
-            <input
-              value={user.password}
-              onChange={(e) => setUser({ ...user, password: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="password"
-              placeholder='Password' />
-          </div>
-          <div>
-            <label className='label p-2'>
-              <span className='text-base label-text'>Confirm Password</span>
-            </label>
-            <input
-              value={user.confirmPassword}
-              onChange={(e) => setUser({ ...user, confirmPassword: e.target.value })}
-              className='w-full input input-bordered h-10'
-              type="password"
-              placeholder='Confirm Password' />
-          </div>
-          <div className='flex items-center my-4'>
-            <div className='flex items-center'>
-              <p>Male</p>
-              <input
-                type="checkbox"
-                checked={user.gender === "male"}
-                onChange={() => handleCheckbox("male")}
-                className="checkbox mx-2" />
-            </div>
-            <div className='flex items-center'>
-              <p>Female</p>
-              <input
-                type="checkbox"
-                checked={user.gender === "female"}
-                onChange={() => handleCheckbox("female")}
-                className="checkbox mx-2" />
-            </div>
-          </div>
-          <p className='text-center my-2'>Already have an account? <Link to="/login"> login </Link></p>
-          <div>
-            <button type='submit' className='btn btn-block btn-sm mt-2 border border-slate-700'>Singup</button>
-          </div>
+          <button type='submit' className='auth-btn' disabled={loading}>
+            {loading ? '🕸️ Spinning web...' : '🕷️ SPIN YOUR WEB'}
+          </button>
         </form>
+        <p className="auth-footer">
+          Already in the Spider-Verse?{' '}
+          <Link to="/login" className="auth-link">Web In</Link>
+        </p>
       </div>
     </div>
   )
